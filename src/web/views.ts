@@ -3,171 +3,157 @@ import type { Client } from "../store/clients.js";
 import type { Config } from "../config.js";
 import { formatCents } from "../money.js";
 import { esc } from "./http.js";
+import { FONT_LINKS, SYSTEM, WORDMARK } from "./design.js";
 
 /**
  * The admin pages. One shared layout: a sidebar to move around, a soft pastel palette,
  * and every page says in plain words what it is for and what to do next.
  */
 
-export const FONT_LINK = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">`;
-
-export const THEME = `
-:root { --bg:#f6f6fb; --card:#ffffff; --ink:#1e2233; --muted:#646a80; --line:#e6e6f0; --soft:#f1f1f8;
-  --accent:#5b63c9; --accent-ink:#ffffff; --accent-soft:#ecebfb; --accent-line:#d6d6f6;
-  --good:#2f7a5a; --good-soft:#e4f4ec; --warn:#9a5d22; --warn-soft:#fcefe0; --bad:#a8455d; --bad-soft:#fbe7ec;
-  --sky-soft:#e5f1fb; --peach-soft:#fdeee6; --mint-soft:#e3f5ee; --lilac-soft:#efe9fb;
-  --shadow:0 1px 2px rgba(30,34,51,.04),0 6px 24px rgba(30,34,51,.05); color-scheme:light; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14151d; --card:#1c1e29; --ink:#e9eaf2; --muted:#9da1b6; --line:#2b2e3d; --soft:#232533;
-  --accent:#a3a9f2; --accent-ink:#151722; --accent-soft:#2a2c47; --accent-line:#3a3d63;
-  --good:#8fd3b2; --good-soft:#1d3229; --warn:#e8b37c; --warn-soft:#3a2c1d; --bad:#eda2b3; --bad-soft:#3b2229;
-  --sky-soft:#1d2b3a; --peach-soft:#36271f; --mint-soft:#1b3129; --lilac-soft:#2a2440; --shadow:none; color-scheme:dark; } }
-:root[data-theme="dark"] { --bg:#14151d; --card:#1c1e29; --ink:#e9eaf2; --muted:#9da1b6; --line:#2b2e3d; --soft:#232533;
-  --accent:#a3a9f2; --accent-ink:#151722; --accent-soft:#2a2c47; --accent-line:#3a3d63;
-  --good:#8fd3b2; --good-soft:#1d3229; --warn:#e8b37c; --warn-soft:#3a2c1d; --bad:#eda2b3; --bad-soft:#3b2229;
-  --sky-soft:#1d2b3a; --peach-soft:#36271f; --mint-soft:#1b3129; --lilac-soft:#2a2440; --shadow:none; color-scheme:dark; }
-`;
-
-const CSS = `${THEME}
-* { box-sizing:border-box; }
-[hidden] { display:none !important; }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; }
-a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-.shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
-.shell.bare { grid-template-columns:1fr; }
-aside.side { background:var(--card); border-right:1px solid var(--line); padding:22px 14px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:4px; }
-.logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; color:var(--ink); padding:4px 10px 18px; letter-spacing:-.01em; }
-.logo:hover { text-decoration:none; }
-.logo i { width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#c9cdfb,#f7c9d6 60%,#cdeedd); display:grid; place-items:center; font-style:normal; font-size:15px; color:#3c3f8f; }
-aside .nav a { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; color:var(--muted); font-weight:500; font-size:14px; }
-aside .nav a:hover { background:var(--soft); color:var(--ink); text-decoration:none; }
-aside .nav a.on { background:var(--accent-soft); color:var(--accent); }
-aside .label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); padding:16px 10px 6px; font-weight:600; }
-aside .clients a { font-size:13.5px; padding:6px 10px; }
-aside .clients a .dot { width:7px; height:7px; border-radius:50%; background:var(--line); flex:none; }
-aside .clients a .dot.good { background:var(--good); } aside .clients a .dot.warn { background:var(--warn); } aside .clients a .dot.bad { background:var(--bad); }
-aside .foot { margin-top:auto; }
-aside .foot button { width:100%; text-align:left; }
-main { padding:32px 40px 80px; max-width:1160px; width:100%; }
-.shell.bare main { margin:0 auto; max-width:560px; padding-top:8vh; }
-.head { display:flex; flex-wrap:wrap; gap:12px 24px; justify-content:space-between; align-items:flex-start; margin:0 0 24px; }
-h1 { font-size:26px; line-height:1.2; margin:0 0 6px; letter-spacing:-.02em; font-weight:700; }
-h2 { font-size:17px; margin:0 0 4px; letter-spacing:-.01em; font-weight:600; }
-h3 { font-size:15px; margin:0 0 4px; font-weight:600; }
-p { margin:0 0 10px; }
-.sub { color:var(--muted); margin:0; max-width:680px; }
-.muted { color:var(--muted); } .small { font-size:13px; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin:0 0 20px; box-shadow:var(--shadow); min-width:0; }
-.card > header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 16px; margin-bottom:16px; }
-.card > header p { color:var(--muted); font-size:13.5px; margin:2px 0 0; max-width:640px; }
-.grid2 { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); }
-.grid2 > .card { margin:0; }
-.stack-gap { display:grid; gap:20px; margin-bottom:20px; }
-.stats { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin:0 0 20px; }
-.stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:var(--shadow); }
-.stat b { display:block; font-size:26px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-.stat span { color:var(--muted); font-size:13px; }
-.wrap { overflow-x:auto; }
-table { width:100%; border-collapse:collapse; font-size:14px; }
-th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
-tr:last-child td { border-bottom:0; }
-th { color:var(--muted); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; }
-td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
-.pill { display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:600; background:var(--accent-soft); color:var(--accent); white-space:nowrap; }
-.pill.good { background:var(--good-soft); color:var(--good); } .pill.warn { background:var(--warn-soft); color:var(--warn); } .pill.bad { background:var(--bad-soft); color:var(--bad); } .pill.grey { background:var(--soft); color:var(--muted); }
-form.inline { display:inline; margin:0; }
-form.stack { display:grid; gap:14px; }
-label { display:grid; gap:6px; font-size:13px; font-weight:500; color:var(--ink); }
-label .hint { font-weight:400; color:var(--muted); font-size:12.5px; }
-input, select, textarea { font:inherit; font-size:14px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:9px; padding:9px 12px; width:100%; transition:border-color .15s, box-shadow .15s; }
-input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-textarea { min-height:96px; resize:vertical; }
-.row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; } .row > * { flex:1 1 180px; } .row > .shrink { flex:0 0 auto; }
-.actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-button, .btn { font:inherit; font-size:14px; font-weight:600; border:1px solid transparent; border-radius:9px; padding:9px 16px; background:var(--accent); color:var(--accent-ink); cursor:pointer; display:inline-flex; align-items:center; gap:6px; text-decoration:none; white-space:nowrap; line-height:1.3; }
-button:hover, .btn:hover { filter:brightness(1.06); text-decoration:none; }
-button.ghost, .btn.ghost { background:var(--card); color:var(--ink); border-color:var(--line); }
-button.ghost:hover, .btn.ghost:hover { background:var(--soft); filter:none; }
-button.small, .btn.small { padding:5px 11px; font-size:13px; }
-button.quiet { background:transparent; color:var(--muted); border:0; padding:8px 10px; font-weight:500; }
-button.quiet:hover { color:var(--ink); background:var(--soft); }
-button.danger { background:var(--bad); color:#fff; }
-.notice { padding:12px 16px; border-radius:12px; margin:0 0 20px; background:var(--good-soft); color:var(--good); font-weight:500; border:1px solid transparent; }
-.notice.error { background:var(--bad-soft); color:var(--bad); }
-code, .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; word-break:break-all; }
-.linkbox { display:flex; gap:8px; align-items:center; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:6px 6px 6px 12px; }
-.linkbox .mono { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; word-break:normal; }
-details > summary { cursor:pointer; color:var(--accent); font-weight:500; font-size:14px; list-style:none; }
-details > summary::-webkit-details-marker { display:none; }
-details > summary::before { content:"▸ "; } details[open] > summary::before { content:"▾ "; }
-.empty { text-align:center; padding:26px 16px; color:var(--muted); background:var(--soft); border-radius:12px; border:1px dashed var(--line); }
-.prod { display:flex; flex-direction:column; gap:1px; } .prod small { color:var(--muted); font-size:12.5px; }
-.conf { display:inline-block; min-width:44px; text-align:center; }
-/* Steps (dashboard explainer, setup tracker, wizard) */
-.steps { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
-.step { border-radius:14px; padding:18px; border:1px solid var(--line); background:var(--card); }
-.step .n { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:13px; margin-bottom:10px; background:var(--accent-soft); color:var(--accent); }
-.step:nth-child(1) { background:var(--lilac-soft); } .step:nth-child(2) { background:var(--sky-soft); } .step:nth-child(3) { background:var(--mint-soft); } .step:nth-child(4) { background:var(--peach-soft); }
-.step p { color:var(--muted); font-size:13.5px; margin:0; }
-.hero { background:linear-gradient(120deg,var(--lilac-soft),var(--sky-soft) 55%,var(--mint-soft)); border:1px solid var(--line); border-radius:18px; padding:30px; margin:0 0 20px; }
-.hero h1 { font-size:28px; } .hero .sub { color:var(--ink); opacity:.8; font-size:15.5px; margin-bottom:18px; }
-.track { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
-.track li { display:grid; grid-template-columns:30px 1fr auto; gap:12px; align-items:center; padding:12px 4px; border-bottom:1px solid var(--line); }
-.track li:last-child { border-bottom:0; }
-.track .ic { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; background:var(--soft); color:var(--muted); border:1px solid var(--line); }
-.track li.done .ic { background:var(--good-soft); color:var(--good); border-color:transparent; }
-.track li.now .ic { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
-.track li.problem .ic { background:var(--bad-soft); color:var(--bad); border-color:transparent; }
-.track li p { margin:0; color:var(--muted); font-size:13.5px; }
-.spin { display:inline-block; width:12px; height:12px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-1px; }
-@keyframes spin { to { transform:rotate(360deg); } }
-/* Client cards on the dashboard */
-.clients-grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
-.ccard { display:flex; flex-direction:column; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:var(--shadow); color:var(--ink); }
-.ccard:hover { border-color:var(--accent-line); text-decoration:none; }
-.ccard .top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
-.ccard .meta { display:flex; gap:16px; color:var(--muted); font-size:13px; }
-.ccard .meta b { color:var(--ink); font-weight:600; }
-.ccard .next { background:var(--soft); border-radius:10px; padding:10px 12px; font-size:13.5px; }
-.ccard .next b { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin-bottom:2px; }
+const CSS = `${SYSTEM}
+/* ---- admin shell ---- */
+body { font-size: 15px; }
+a { color: var(--color-ink); text-decoration: underline; }
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.shell.bare { grid-template-columns: minmax(0, 1fr); }
+aside.side { background: var(--color-paper-2); border-right: 1px solid var(--color-rule); padding: var(--space-lg) var(--space-sm); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--space-2xs); overflow-y: auto; }
+aside.side .wordmark { padding: 0 var(--space-sm) var(--space-lg); font-size: 1.3rem; }
+aside .nav a { display: flex; align-items: center; min-height: 36px; padding: 0 var(--space-sm); border-radius: var(--radius-input); color: var(--color-ink-2); font-weight: 500; font-size: var(--text-sm); text-decoration: none; transition: background-color var(--dur-micro) var(--ease-out); }
+aside .nav a:hover { background: var(--color-paper-3); color: var(--color-ink); }
+aside .nav a.on { background: var(--color-cotton); color: var(--color-ink); box-shadow: var(--edge-stock); }
+aside .label { font-size: var(--text-xs); color: var(--color-muted); padding: var(--space-lg) var(--space-sm) var(--space-2xs); }
+aside .clients a { display: flex; justify-content: space-between; gap: var(--space-xs); font-weight: 400; }
+aside .clients a .flag { font-size: var(--text-xs); color: var(--color-down); }
+aside .clients a .flag.warn { color: var(--color-wait); }
+aside .foot { margin-top: auto; }
+aside .foot button { width: 100%; justify-content: flex-start; }
+main { padding: var(--space-xl) var(--space-xl) var(--space-3xl); max-width: var(--container-app); width: 100%; min-width: 0; }
+.shell.bare main { margin: 0 auto; max-width: 30rem; padding-top: 12vh; }
+.head { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); justify-content: space-between; align-items: flex-end; margin: 0 0 var(--space-lg); }
+h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-2xs); }
+h2 { font-size: var(--text-lg); margin: 0 0 var(--space-2xs); }
+h3 { font-size: var(--text-md); margin: 0 0 var(--space-2xs); letter-spacing: -0.01em; }
+p { margin: 0 0 var(--space-xs); }
+.sub { color: var(--color-muted); margin: 0; max-width: 64ch; }
+.muted { color: var(--color-muted); } .small { font-size: var(--text-sm); }
+.card { background-color: var(--color-cotton); background-image: linear-gradient(100deg, var(--color-cotton), transparent 45%), var(--tex-cotton); border-radius: var(--radius-card); padding: var(--space-lg); margin: 0 0 var(--space-lg); box-shadow: var(--edge-stock), var(--cast-stock); min-width: 0; }
+.card > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-xs) var(--space-md); margin-bottom: var(--space-md); }
+.card > header p { color: var(--color-muted); font-size: var(--text-sm); margin: var(--space-3xs) 0 0; max-width: 62ch; }
+.grid2 { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.grid2 > .card { margin: 0; }
+.stack-gap { display: grid; gap: var(--space-md); margin-bottom: var(--space-md); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 var(--space-xl); border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); }
+.stat { padding: var(--space-md) var(--space-md) var(--space-md) 0; display: flex; flex-direction: column-reverse; gap: var(--space-2xs); }
+.stat + .stat { padding-left: var(--space-md); border-left: 1px solid var(--color-rule); }
+.stat b { display: block; font-family: var(--font-outlier); font-weight: 400; font-size: var(--text-2xl); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.stat span { color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; }
+.stat.alert b { color: var(--color-down); }
+.wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+th, td { text-align: left; padding: var(--space-sm) var(--space-xs); border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+th { color: var(--color-muted); font-weight: 500; font-size: var(--text-xs); white-space: nowrap; border-bottom-color: var(--color-rule-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--font-outlier); font-size: 0.82rem; white-space: nowrap; }
+td.act { text-align: right; white-space: nowrap; }
+td.act > * + * { margin-left: var(--space-2xs); }
+form.inline { display: inline; margin: 0; }
+form.stack { display: grid; gap: var(--space-md); }
+label { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+label .hint { font-weight: 400; color: var(--color-muted); font-size: var(--text-sm); }
+input, select, textarea { font: inherit; font-size: var(--text-md); color: var(--color-ink); background: var(--color-cotton); border: 1px solid var(--color-rule-2); border-radius: var(--radius-input); min-height: 40px; padding: 0 var(--space-sm); width: 100%; }
+textarea { padding: var(--space-xs) var(--space-sm); min-height: 96px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+input:hover, select:hover, textarea:hover { border-color: var(--color-muted); }
+input[aria-invalid="true"] { border-color: var(--color-down); }
+.row { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: end; } .row > * { flex: 1 1 180px; } .row > .shrink { flex: 0 0 auto; }
+.actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; align-items: center; }
+.notice { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); margin: 0 0 var(--space-lg); background: var(--color-up-soft); color: var(--color-up); font-weight: 500; border: 1px solid color-mix(in oklab, var(--color-up) 30%, transparent); }
+.notice.error { background: var(--color-down-soft); color: var(--color-down); border-color: color-mix(in oklab, var(--color-down) 30%, transparent); }
+code, .mono { font-family: var(--font-outlier); font-size: 0.82rem; word-break: break-all; }
+.linkbox { display: flex; gap: var(--space-xs); align-items: center; background: var(--color-paper-2); box-shadow: var(--press-groove); border-radius: var(--radius-card); padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-sm); }
+.linkbox .mono { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; }
+details > summary { cursor: pointer; color: var(--color-ink); font-weight: 500; font-size: var(--text-sm); text-decoration: underline; text-decoration-color: var(--color-rule-2); text-underline-offset: 0.16em; width: max-content; max-width: 100%; }
+details > summary:hover { text-decoration-color: var(--color-accent-2); }
+.empty { padding: var(--space-lg) var(--space-md); color: var(--color-muted); background: var(--color-paper-2); border-radius: var(--radius-card); box-shadow: var(--press-groove); }
+.prod { display: flex; flex-direction: column; gap: 1px; } .prod small { color: var(--color-muted); font-size: var(--text-xs); }
+.conf { display: inline-block; min-width: 44px; text-align: center; font-family: var(--font-outlier); }
+/* How it works: a numbered list in four columns */
+.steps { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); counter-reset: step; list-style: none; margin: 0; padding: 0; }
+.step { border-top: 2px solid var(--color-ink); padding-top: var(--space-sm); }
+.step .n { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-xs); }
+.step p { color: var(--color-muted); font-size: var(--text-sm); margin: 0; }
+.hero { padding: var(--space-xl); margin: 0 0 var(--space-lg); border-radius: var(--radius-card); box-shadow: var(--edge-stock); }
+.hero h1 { font-size: var(--text-3xl); max-width: 18ch; margin-bottom: var(--space-sm); }
+.hero .sub { color: var(--color-ink-2); font-size: var(--text-md); margin-bottom: var(--space-lg); }
+.track { list-style: none; margin: 0; padding: 0; display: grid; }
+.track li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
+.track li:last-child { border-bottom: 0; }
+.track .ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); border: 1px solid var(--color-rule-2); }
+.track li.done .ic { color: var(--color-up); border-color: var(--color-up); }
+.track li.now .ic { background: var(--color-board); color: var(--color-board-type); border-color: transparent; }
+.track li.problem .ic { color: var(--color-down); border-color: var(--color-down); }
+.track li.done h3 { color: var(--color-muted); font-weight: 500; }
+.track li p { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Dashboard: the client ledger */
+.ledger td { padding-top: var(--space-md); padding-bottom: var(--space-md); }
+.ledger td:first-child { min-width: 200px; }
+.ledger .client a { font-weight: 600; font-size: var(--text-md); text-decoration: none; letter-spacing: -0.01em; }
+.ledger .client a:hover { text-decoration: underline; }
+.ledger .client small { display: block; color: var(--color-muted); font-size: var(--text-xs); }
+.ledger .next { color: var(--color-ink-2); max-width: 34ch; }
 /* In-page tabs on the client page */
-.tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:0 0 22px; overflow-x:auto; position:sticky; top:0; background:var(--bg); z-index:2; padding-top:6px; }
-.tabs a { padding:10px 14px; color:var(--muted); font-weight:500; font-size:14px; border-bottom:2px solid transparent; white-space:nowrap; }
-.tabs a:hover { color:var(--ink); text-decoration:none; }
-.tabs a .count { background:var(--accent-soft); color:var(--accent); border-radius:99px; padding:0 7px; font-size:12px; margin-left:4px; }
-section.anchor { scroll-margin-top:60px; }
+.tabs { display: flex; gap: var(--space-2xs); border-bottom: 1px solid var(--color-rule); margin: 0 0 var(--space-lg); overflow-x: auto; padding-top: var(--space-xs); }
+.tabs a { padding: var(--space-sm) var(--space-sm); color: var(--color-muted); font-weight: 500; font-size: var(--text-sm); border-bottom: 2px solid transparent; white-space: nowrap; text-decoration: none; }
+.tabs a:hover { color: var(--color-ink); border-bottom-color: var(--color-rule-2); }
+.tabs a .count { font-family: var(--font-outlier); font-size: var(--text-xs); margin-left: var(--space-2xs); color: var(--color-ink); }
+section.anchor { scroll-margin-top: 64px; }
 /* Wizard */
-.wizard { max-width:760px; }
-.progress { display:flex; gap:8px; margin:0 0 22px; }
-.progress span { flex:1; height:5px; border-radius:5px; background:var(--line); }
-.progress span.on { background:var(--accent); }
-.wizard fieldset { border:0; padding:0; margin:0; }
-.js .wizard fieldset:not(.current) { display:none; }
-html:not(.js) #next { display:none; }
-.wizard .nav-btns { display:flex; justify-content:space-between; gap:10px; margin-top:22px; }
-.choice { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
-.choice label { cursor:pointer; border:1px solid var(--line); border-radius:12px; padding:14px; gap:4px; font-weight:400; background:var(--card); }
-.choice label:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-.choice input { width:auto; margin:0 0 4px; accent-color:var(--accent); }
-.choice b { font-size:14px; } .choice small { color:var(--muted); font-size:12.5px; }
-.check { display:flex; gap:10px; align-items:flex-start; font-weight:400; }
-.check input { width:auto; margin-top:3px; accent-color:var(--accent); }
-.pick { width:34px; padding-right:0; }
-.pick input { width:auto; margin:0; accent-color:var(--accent); cursor:pointer; }
-.batchbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 10px; }
-.batchbar span { margin-right:auto; }
-.comp-list { display:grid; gap:8px; }
-.comp-list .item { display:flex; gap:8px; }
-.review { display:grid; gap:10px; background:var(--soft); border-radius:12px; padding:16px; font-size:14px; }
-.review div { display:grid; grid-template-columns:140px 1fr; gap:10px; } .review dt { color:var(--muted); }
-.mobile-top { display:none; }
-@media (max-width: 860px) {
-  .shell { grid-template-columns:1fr; }
-  aside.side { display:none; }
-  .mobile-top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
-  .mobile-top .logo { padding:0; }
-  .mobile-top nav { display:flex; gap:12px; font-size:14px; font-weight:500; }
-  main { padding:22px 16px 64px; }
-  .review div { grid-template-columns:1fr; gap:2px; }
+.wizard { max-width: 760px; }
+.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-xs); margin: 0 0 var(--space-lg); counter-reset: s; }
+.progress span { border-top: 2px solid var(--color-rule-2); padding-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.progress span.on { border-top-color: var(--color-ink); color: var(--color-ink); }
+.wizard fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.js .wizard fieldset:not(.current) { display: none; }
+html:not(.js) #next { display: none; }
+.wizard .nav-btns { display: flex; justify-content: space-between; gap: var(--space-sm); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
+.choice { display: grid; gap: var(--space-sm); grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); padding: var(--space-2xs); border-radius: 12px; background: var(--color-paper-2); box-shadow: var(--press-groove); }
+.choice label { cursor: pointer; border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); gap: var(--space-2xs); font-weight: 400; transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.choice label:hover { background: var(--color-paper-3); }
+.choice label:has(input:checked) { background: var(--color-cotton); box-shadow: var(--edge-stock), var(--cast-stock); }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.choice input { width: auto; min-height: 0; margin: 0 0 var(--space-2xs); accent-color: var(--color-ink); }
+.choice b { font-size: var(--text-sm); font-weight: 600; } .choice small { color: var(--color-muted); font-size: var(--text-sm); }
+.check { display: flex; gap: var(--space-sm); align-items: flex-start; font-weight: 400; }
+.check input, .pick input { width: 18px; height: 18px; min-height: 0; padding: 0; margin: var(--space-3xs) 0 0; accent-color: var(--color-ink); cursor: pointer; flex: none; }
+.pick { width: 34px; padding-right: 0; }
+.batchbar { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; margin: 0 0 var(--space-sm); }
+.batchbar span { margin-right: auto; }
+.comp-list { display: grid; gap: var(--space-xs); }
+.comp-list .item { display: flex; gap: var(--space-xs); }
+.review { display: grid; gap: var(--space-xs); border-top: 1px solid var(--color-rule); padding-top: var(--space-md); font-size: var(--text-sm); margin: 0; }
+.review div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-sm); } .review dt { color: var(--color-muted); } .review dd { margin: 0; }
+.qa { padding: var(--space-md) 0; border-bottom: 1px solid var(--color-rule); }
+.qa:last-child { border-bottom: 0; }
+.qa p { color: var(--color-muted); margin: 0; max-width: 70ch; }
+.mobile-top { display: none; }
+@media (max-width: 60rem) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  aside.side { display: none; }
+  .mobile-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); background: var(--color-paper-2); border-bottom: 1px solid var(--color-rule); }
+  .mobile-top { min-height: 64px; }
+  .mobile-top nav { display: flex; gap: var(--space-md); font-size: var(--text-sm); font-weight: 500; }
+  .mobile-top nav a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+  main { padding: var(--space-lg) var(--space-md) var(--space-2xl); }
+  .review div { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); }
+  .stat + .stat { border-left: 0; padding-left: 0; }
+  .ledger thead { display: none; }
+  .ledger tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-sm); padding: var(--space-md) 0; border-bottom: 1px solid var(--color-rule); }
+  .ledger td { border: 0; padding: 0; }
+  .ledger td.num, .ledger td.next, .ledger td.act { grid-column: 1 / -1; text-align: left; }
+  .ledger td.num::before { content: attr(data-label) " "; color: var(--color-muted); font-family: var(--font-body); }
 }
 `;
 
@@ -207,16 +193,17 @@ type Tone = "good" | "warn" | "bad" | "grey";
 
 export function page(title: string, body: string, options: Layout = {}): string {
   const on = (n: Nav) => (JSON.stringify(n) === JSON.stringify(options.nav) ? ' class="on"' : "");
+  const flag = (t?: Tone) => (t === "bad" ? '<span class="flag">failed</span>' : t === "warn" ? '<span class="flag warn">to do</span>' : "");
   const sidebar = options.admin
-    ? `<aside class="side"><a class="logo" href="/"><i>◆</i>Undercut</a>
-<nav class="nav"><a href="/"${on("dashboard")}>▦ Dashboard</a><a href="/clients/new"${on("new")}>＋ Add a client</a><a href="/help"${on("help")}>? How it works</a></nav>
-${options.clients?.length ? `<div class="label">Clients</div><nav class="nav clients">${options.clients.map((c) => `<a href="/clients/${esc(c.id)}"${on({ client: c.id })}><span class="dot ${c.tone ?? ""}"></span>${esc(c.name)}</a>`).join("")}</nav>` : ""}
+    ? `<aside class="side"><a class="wordmark" href="/" aria-label="Undercut dashboard">${WORDMARK}</a>
+<nav class="nav" aria-label="Main"><a href="/"${on("dashboard")}>Dashboard</a><a href="/clients/new"${on("new")}>Add a client</a><a href="/help"${on("help")}>How it works</a></nav>
+${options.clients?.length ? `<div class="label">Clients</div><nav class="nav clients" aria-label="Clients">${options.clients.map((c) => `<a href="/clients/${esc(c.id)}"${on({ client: c.id })}><span>${esc(c.name)}</span>${flag(c.tone)}</a>`).join("")}</nav>` : ""}
 <div class="foot"><form method="post" action="/logout"><button class="quiet" type="submit">Sign out</button></form></div></aside>
-<div class="mobile-top"><a class="logo" href="/"><i>◆</i>Undercut</a><nav><a href="/">Dashboard</a><a href="/clients/new">Add client</a><a href="/help">Help</a></nav></div>`
+<div class="mobile-top"><a class="wordmark" href="/" aria-label="Undercut dashboard">${WORDMARK}</a><nav aria-label="Main"><a href="/">Dashboard</a><a href="/clients/new">Add client</a><a href="/help">Help</a></nav></div>`
     : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-${options.refresh ? `<meta http-equiv="refresh" content="${options.refresh}">` : ""}<meta name="robots" content="noindex">
-<title>${esc(title)}</title>${FONT_LINK}<style>${CSS}</style>${SCRIPT}</head><body>
+${options.refresh ? `<meta http-equiv="refresh" content="${options.refresh}">` : ""}<meta name="robots" content="noindex"><meta name="description" content="Undercut: competitor prices, stock and promotions, turned into a weekly report for each client.">
+<title>${esc(title)}</title>${FONT_LINKS}<style>${CSS}</style>${SCRIPT}</head><body>
 <div class="shell${options.admin ? "" : " bare"}">${sidebar}<main>
 ${options.notice ? `<div class="notice">${esc(options.notice)}</div>` : ""}${options.error ? `<div class="notice error">${esc(options.error)}</div>` : ""}${body}</main></div>
 </body></html>`;
@@ -225,11 +212,12 @@ ${options.notice ? `<div class="notice">${esc(options.notice)}</div>` : ""}${opt
 export function loginPage(error?: string): string {
   return page(
     "Sign in · Undercut",
-    `<div style="text-align:center;margin-bottom:22px"><a class="logo" href="/" style="justify-content:center"><i>◆</i>Undercut</a></div>
-<section class="card" style="padding:30px">
-<h1>Welcome back</h1><p class="sub" style="margin-bottom:22px">Undercut watches your clients' competitors every day and turns what it sees into a clear weekly report.</p>
+    `<div style="margin-bottom:var(--space-xl)"><a class="wordmark" href="/welcome" style="font-size:1.6rem" aria-label="About Undercut">${WORDMARK}</a></div>
+<section class="card" style="padding:var(--space-xl)">
+<h1>Sign in</h1><p class="sub" style="margin-bottom:var(--space-lg)">Undercut watches your clients' competitors every day and turns what it sees into a clear weekly report.</p>
 <form class="stack" method="post" action="/login"><label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>
-<button type="submit" style="justify-content:center">Sign in</button></form></section>`,
+<button type="submit" class="large">Sign in</button></form></section>
+<p class="small muted" style="margin-top:var(--space-lg)">New here? <a href="/welcome">See what Undercut does</a> or <a href="/sample">open a sample report</a>.</p>`,
     { error },
   );
 }
@@ -293,12 +281,12 @@ const pill = (tone: Tone, label: string, spin = false) => `<span class="pill ${t
 
 export const sidebarClients = (rows: ClientRow[]) => rows.map((r) => ({ id: r.client.id, name: r.client.name, tone: nextStep(r).tone }));
 
-const HOW_STEPS = `<div class="steps">
-<div class="step"><div class="n">1</div><h3>Add a client</h3><p>Their online store and the competitors they care about. Two minutes.</p></div>
-<div class="step"><div class="n">2</div><h3>Undercut reads every product</h3><p>Prices, stock, offers and new launches, from each public website. Then again every morning.</p></div>
-<div class="step"><div class="n">3</div><h3>Confirm the product pairs</h3><p>Which of their products competes with which rival product. Close matches are confirmed for you.</p></div>
-<div class="step"><div class="n">4</div><h3>Share the report</h3><p>A private link with what to change, where they're undercut, and what rivals did this week.</p></div>
-</div>`;
+const HOW_STEPS = `<ol class="steps">
+<li class="step"><h3>Add a client</h3><p>Their online store and the competitors they care about. Two minutes.</p></li>
+<li class="step"><h3>Undercut reads every product</h3><p>Prices, stock, offers and new launches, from each public website. Then again every morning.</p></li>
+<li class="step"><h3>Confirm the product pairs</h3><p>Which of their products competes with which rival product. Close matches are confirmed for you.</p></li>
+<li class="step"><h3>Share the report</h3><p>A private link with what to change, where they're undercut, and what rivals did this week.</p></li>
+</ol>`;
 
 export function dashboardPage(rows: ClientRow[], baseUrl: string, flash: { notice?: string | null; error?: string | null }): string {
   const steps = rows.map(nextStep);
@@ -309,34 +297,34 @@ export function dashboardPage(rows: ClientRow[], baseUrl: string, flash: { notic
   if (rows.length === 0) {
     return page(
       "Dashboard · Undercut",
-      `<div class="hero"><h1>Know what your competitors are doing, every morning.</h1>
+      `<div class="hero desk"><h1>Know what your competitors are doing, every morning.</h1>
 <p class="sub">Undercut checks competitors' websites once a day, reads their prices, stock and promotions, and turns it into a weekly report for each client: which prices to change, where they're being undercut, and what rivals launched or put on sale.</p>
-<a class="btn" href="/clients/new">Add your first client →</a></div>
+<a class="btn large" href="/clients/new">Add your first client</a></div>
 <section class="card"><header><div><h2>How it works</h2><p>Set a client up once. After that it runs by itself.</p></div></header>${HOW_STEPS}</section>`,
       { admin: true, nav: "dashboard", ...flash },
     );
   }
 
-  const cards = rows
+  const ledger = rows
     .map((r, i) => {
       const s = steps[i]!;
       const report = `${baseUrl}/r/${r.client.reportToken}`;
-      return `<div class="ccard"><div class="top"><div><h3 style="margin:0"><a href="/clients/${esc(r.client.id)}" style="color:var(--ink)">${esc(r.client.name)}</a></h3>
-<div class="small muted">${r.merchant ? esc(r.merchant.url.replace(/^https?:\/\/(www\.)?/, "")) : "No store of their own yet"}</div></div>${pill(s.tone, s.status, s.status === "First check running")}</div>
-<div class="meta"><span><b>${r.competitors}</b> competitor${r.competitors === 1 ? "" : "s"}</span><span><b>${r.confirmedPairs}</b> pairs</span><span>Checked ${esc(ago(r.lastCheckedAt))}</span></div>
-<div class="next"><b>Next step</b>${esc(s.next)}</div>
-<div class="actions"><a class="btn small" href="/clients/${esc(r.client.id)}${s.anchor}">Open</a><a class="btn small ghost" href="${esc(report)}" target="_blank" rel="noreferrer">View report</a><button class="small ghost" data-copy="${esc(report)}">Copy link</button></div></div>`;
+      return `<tr><td class="client"><a href="/clients/${esc(r.client.id)}">${esc(r.client.name)}</a><small>${r.merchant ? esc(r.merchant.url.replace(/^https?:\/\/(www\.)?/, "")) : "No store of their own yet"}</small></td>
+<td>${pill(s.tone, s.status, s.status === "First check running")}</td>
+<td class="num" data-label="Competitors">${r.competitors}</td><td class="num" data-label="Pairs">${r.confirmedPairs}</td><td class="num" data-label="Checked">${esc(ago(r.lastCheckedAt))}</td>
+<td class="next">${esc(s.next)}</td>
+<td class="act"><a class="btn small" href="/clients/${esc(r.client.id)}${s.anchor}">Open</a><a class="btn small ghost" href="${esc(report)}" target="_blank" rel="noreferrer">View report</a><button type="button" class="small quiet" data-copy="${esc(report)}">Copy link</button></td></tr>`;
     })
     .join("");
 
   return page(
     "Dashboard · Undercut",
     `<div class="head"><div><h1>Dashboard</h1><p class="sub">Every store below is checked each morning at 04:00 UTC, and the reports update by 06:00.</p></div>
-<a class="btn" href="/clients/new">＋ Add a client</a></div>
+<a class="btn" href="/clients/new">Add a client</a></div>
 <div class="stats"><div class="stat"><b>${rows.length}</b><span>clients</span></div><div class="stat"><b>${stores}</b><span>stores watched</span></div>
-<div class="stat"><b>${waiting}</b><span>pair suggestions to review</span></div><div class="stat"><b>${todo.length}</b><span>${todo.length === 1 ? "client needs" : "clients need"} attention</span></div></div>
-<div class="clients-grid">${cards}</div>
-<details style="margin-top:28px"><summary>How Undercut works</summary><div style="margin-top:14px">${HOW_STEPS}</div></details>`,
+<div class="stat"><b>${waiting}</b><span>pair suggestions to review</span></div><div class="stat${todo.length ? " alert" : ""}"><b>${todo.length}</b><span>${todo.length === 1 ? "client needs" : "clients need"} attention</span></div></div>
+<div class="wrap"><table class="ledger"><thead><tr><th>Client</th><th>Status</th><th class="num">Competitors</th><th class="num">Pairs</th><th class="num">Checked</th><th>Next step</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${ledger}</tbody></table></div>
+<details style="margin-top:var(--space-2xl)"><summary>How Undercut works</summary><div style="margin-top:var(--space-md)">${HOW_STEPS}</div></details>`,
     { admin: true, nav: "dashboard", clients: sidebarClients(rows), ...flash },
   );
 }
@@ -358,33 +346,33 @@ export function newClientPage(v: WizardValues, sidebar: Layout["clients"], error
   const radio = (value: string, title: string, note: string) =>
     `<label><input type="radio" name="strategy" value="${value}"${value === strategy ? " checked" : ""}><b>${title}</b><small>${note}</small></label>`;
   const compRow = (value: string, i: number) =>
-    `<div class="item"><input name="competitor" value="${esc(value)}" placeholder="${i === 0 ? "https://www.charlottetilbury.com/ie" : "https://competitor.com"}" inputmode="url"><button type="button" class="ghost small" data-remove aria-label="Remove">✕</button></div>`;
+    `<div class="item"><input name="competitor" value="${esc(value)}" placeholder="${i === 0 ? "https://www.charlottetilbury.com/ie" : "https://competitor.com"}" inputmode="url"><button type="button" class="ghost small" data-remove aria-label="Remove this competitor">Remove</button></div>`;
 
   return page(
     "Add a client · Undercut",
     `<div class="wizard"><div class="head"><div><h1>Add a client</h1><p class="sub">Three short steps. When you finish, Undercut starts reading every store straight away.</p></div></div>
-<div class="progress" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+<div class="progress" aria-hidden="true"><span class="on">The client</span><span>Competitors</span><span>Pricing</span></div>
 <form method="post" action="/clients" class="card" id="wizard" novalidate>
-<fieldset class="current" data-step="1"><h2>Who is the client?</h2><p class="muted small" style="margin-bottom:18px">Their business name, and the web address of their online shop.</p>
+<fieldset class="current" data-step="1"><h2>Who is the client?</h2><p class="muted small" style="margin-bottom:var(--space-md)">Their business name, and the web address of their online shop.</p>
 <div class="stack-gap" style="margin:0">
 <label>Business name<input name="name" required value="${esc(v.name ?? "")}" placeholder="SOSU Cosmetics" autofocus></label>
 <label>Their online store <span class="hint">Optional. Leave it empty to only watch the market; add it later for price advice.</span><input name="store" value="${esc(v.store ?? "")}" placeholder="https://sosucosmetics.com" inputmode="url"></label>
 </div></fieldset>
 
-<fieldset data-step="2"><h2>Who are their competitors?</h2><p class="muted small" style="margin-bottom:18px">One store per box. A regional site such as <code>brand.com/ie</code> is fine and decides the prices and currency read. Most brands need 2 to 5.</p>
+<fieldset data-step="2"><h2>Who are their competitors?</h2><p class="muted small" style="margin-bottom:var(--space-md)">One store per box. A regional site such as <code>brand.com/ie</code> is fine and decides the prices and currency read. Most brands need 2 to 5.</p>
 <div class="comp-list" id="comps">${comps.map(compRow).join("")}</div>
-<p style="margin-top:10px"><button type="button" class="ghost small" id="add-comp">＋ Add another competitor</button></p>
+<p style="margin-top:var(--space-sm)"><button type="button" class="ghost small" id="add-comp">Add another competitor</button></p>
 <noscript><label>Or paste several, one per line<textarea name="competitors"></textarea></label></noscript>
 </fieldset>
 
-<fieldset data-step="3"><h2>How should they price?</h2><p class="muted small" style="margin-bottom:18px">Used for the price advice in their report. You can change it any time.</p>
+<fieldset data-step="3"><h2>How should they price?</h2><p class="muted small" style="margin-bottom:var(--space-md)">Used for the price advice in their report. You can change it any time.</p>
 <div class="choice">${radio("beat", "Beat the cheapest rival", "Suggest a price just under the lowest competitor.")}${radio("match", "Match the cheapest rival", "Suggest the same price as the lowest competitor.")}${radio("premium", "Stay premium", "Keep a set percentage above the market.")}</div>
 <div class="row" style="margin-top:16px"><label>Never go below this margin <span class="hint">Only used once costs are known.</span><input name="minMarginPercent" type="number" min="0" max="95" step="1" value="${esc(v.minMarginPercent ?? "30")}"></label></div>
 <label class="check" style="margin-top:16px"><input type="checkbox" name="autoConfirm" value="1"${v.autoConfirm === false ? "" : " checked"}><span><b>Pair very close matches for me</b><br><span class="muted small">When a rival sells what looks like the same product (95% match or better), confirm the pair automatically. You can undo any pair.</span></span></label>
-<div class="review" id="review" style="margin-top:20px" hidden></div>
+<dl class="review" id="review" style="margin-top:var(--space-lg)" hidden></dl>
 </fieldset>
 
-<div class="nav-btns"><button type="button" class="ghost" id="back" hidden>← Back</button><span></span><button type="button" id="next">Continue →</button><button type="submit" id="finish">Add client and start the first check</button></div>
+<div class="nav-btns"><button type="button" class="ghost" id="back" hidden>Back</button><span></span><button type="button" id="next">Continue</button><button type="submit" id="finish">Add client and start the first check</button></div>
 </form></div>
 <script>
 (function () {
@@ -401,12 +389,12 @@ export function newClientPage(v: WizardValues, sidebar: Layout["clients"], error
     if (i === sets.length - 1) {
       var comps = [].slice.call(form.querySelectorAll('[name="competitor"]')).map(function (x) { return x.value.trim(); }).filter(Boolean);
       var r = document.getElementById("review"); r.hidden = false;
-      r.innerHTML = "<div><dt>Client</dt><dd>" + esc(F("name").value || "—") + "</dd></div><div><dt>Their store</dt><dd>" + esc(F("store").value ? host(F("store").value) : "Not yet (market view only)") + "</dd></div><div><dt>Competitors</dt><dd>" + (comps.length ? comps.map(function (c) { return esc(host(c)); }).join(", ") : "None yet") + "</dd></div>";
+      r.innerHTML = "<div><dt>Client</dt><dd>" + esc(F("name").value || "Not given") + "</dd></div><div><dt>Their store</dt><dd>" + esc(F("store").value ? host(F("store").value) : "Not yet (market view only)") + "</dd></div><div><dt>Competitors</dt><dd>" + (comps.length ? comps.map(function (c) { return esc(host(c)); }).join(", ") : "None yet") + "</dd></div>";
     }
     var first = sets[i].querySelector("input"); if (first && i > 0) first.focus();
   }
   function valid() {
-    if (step === 0 && !F("name").value.trim()) { F("name").focus(); F("name").style.borderColor = "var(--bad)"; return false; }
+    if (step === 0 && !F("name").value.trim()) { F("name").focus(); F("name").setAttribute("aria-invalid", "true"); return false; }
     return true;
   }
   next.onclick = function () { if (valid()) show(step + 1); };
@@ -429,7 +417,7 @@ export function newClientPage(v: WizardValues, sidebar: Layout["clients"], error
 }
 
 export function helpPage(sidebar: Layout["clients"]): string {
-  const qa = (q: string, a: string) => `<div style="padding:14px 0;border-bottom:1px solid var(--line)"><h3>${q}</h3><p class="muted" style="margin:0">${a}</p></div>`;
+  const qa = (q: string, a: string) => `<div class="qa"><h3>${q}</h3><p>${a}</p></div>`;
   return page(
     "How it works · Undercut",
     `<div class="head"><div><h1>How Undercut works</h1><p class="sub">A plain guide to what the app does and how to run a client.</p></div></div>
@@ -466,7 +454,7 @@ export function clientPage(d: ClientPageData, flash: { notice?: string | null; e
   const c = d.client;
   const id = esc(c.id);
   const reportUrl = `${d.baseUrl}/r/${c.reportToken}`;
-  const money = (p?: ProductSnapshot) => (p ? formatCents(p.priceCents, p.currency ?? d.currency) : "—");
+  const money = (p?: ProductSnapshot) => (p ? formatCents(p.priceCents, p.currency ?? d.currency) : "n/a");
   const merchant = d.stores.find((s) => s.kind === "merchant");
   const competitors = d.stores.filter((s) => s.kind === "competitor");
   const checking = d.stores.filter((s) => !s.lastCheckedAt && !s.lastError);
@@ -512,21 +500,21 @@ export function clientPage(d: ClientPageData, flash: { notice?: string | null; e
     state: checking.length || d.stores.length === 0 ? "todo" : "now",
     title: "Share the report",
     text: "A private link, no login needed. It updates every morning.",
-    action: `<button class="small ghost" data-copy="${esc(reportUrl)}">Copy link</button>`,
+    action: `<button type="button" class="small ghost" data-copy="${esc(reportUrl)}">Copy link</button>`,
   };
   const track = [storesStep, checkStep, pairStep, shareStep];
   const live = storesStep.state === "done" && checkStep.state === "done" && (pairStep.state === "done" || !merchant);
-  const icon = (t: T, i: number) => (t.state === "done" ? "✓" : t.state === "problem" ? "!" : t.state === "now" && t === checkStep ? '<span class="spin"></span>' : String(i + 1));
+  const icon = (t: T) => (t.state === "done" ? "✓" : t.state === "problem" ? "!" : t.state === "now" && t === checkStep ? '<span class="spin"></span>' : "");
   const tracker = `<ol class="track">${track
-    .map((t, i) => `<li class="${t.state}"><span class="ic">${icon(t, i)}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div><div>${t.action ?? ""}</div></li>`)
+    .map((t) => `<li class="${t.state}"><span class="ic" aria-hidden="true">${icon(t)}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div><div>${t.action ?? ""}</div></li>`)
     .join("")}</ol>`;
 
   const overview = `<section class="anchor" id="overview"><div class="grid2" style="margin-bottom:20px">
 <section class="card"><header><div><h2>${live ? "Status" : "Getting set up"}</h2><p>${esc(status.next)}</p></div>${pill(status.tone, status.status, checking.length > 0)}</header>
 ${tracker}</section>
 <section class="card"><header><div><h2>Client report</h2><p>Send this link to ${esc(c.name)}. Anyone with it can read the report, so share it only with them.</p></div></header>
-<div class="linkbox"><span class="mono">${esc(reportUrl)}</span><button class="small" data-copy="${esc(reportUrl)}">Copy</button></div>
-<div class="actions" style="margin-top:14px"><a class="btn small ghost" href="${esc(reportUrl)}" target="_blank" rel="noreferrer">Open report ↗</a>
+<div class="linkbox"><span class="mono">${esc(reportUrl)}</span><button type="button" class="small" data-copy="${esc(reportUrl)}">Copy</button></div>
+<div class="actions" style="margin-top:14px"><a class="btn small ghost" href="${esc(reportUrl)}" target="_blank" rel="noreferrer">Open report</a>
 <form class="inline" method="post" action="/clients/${id}/check"><button class="small ghost" type="submit">Check all stores now</button></form></div>
 <p class="small muted" style="margin:14px 0 0">${merchant && d.confirmed.length ? "Shows the weekly report with price advice, plus the market view." : "Shows the market view of their competitors. Price advice appears once their store is added and products are paired."} Last check ${esc(ago(row.lastCheckedAt))}.</p>
 </section></div></section>`;
@@ -568,9 +556,9 @@ ${d.stores
   const strong = d.suggested.filter((m) => m.confidence >= 0.9).length;
 
   const suggested = d.suggested.length
-    ? `${batchBar("pick-suggested", '<button class="small" type="submit" name="status" value="confirmed">✓ Confirm selected</button><button class="quiet small" type="submit" name="status" value="rejected">Not a match (selected)</button>')}
+    ? `${batchBar("pick-suggested", '<button class="small" type="submit" name="status" value="confirmed">Confirm selected</button><button class="quiet small" type="submit" name="status" value="rejected">Not a match (selected)</button>')}
 <div class="wrap"><table><thead><tr>${pickAll("pick-suggested")}<th>Their product</th><th>Rival product</th><th class="num">Match</th><th></th></tr></thead><tbody>
-${d.suggested.map((m) => pairRow(m, `${matchForm(m, "confirmed", "✓ Confirm", "small")} ${matchForm(m, "rejected", "Not a match", "quiet small")}`, "pick-suggested")).join("")}</tbody></table></div>
+${d.suggested.map((m) => pairRow(m, `${matchForm(m, "confirmed", "Confirm", "small")} ${matchForm(m, "rejected", "Not a match", "quiet small")}`, "pick-suggested")).join("")}</tbody></table></div>
 ${d.suggestedTotal > d.suggested.length ? `<p class="small muted" style="margin-top:10px">Showing the ${d.suggested.length} closest of ${d.suggestedTotal} suggestions.</p>` : ""}`
     : `<div class="empty">${merchant ? (checking.length ? "Suggestions appear once the first check finishes." : "No suggestions waiting. New ones appear after each check when products look alike.") : "Add their own store first; pairs link their products to rival products."}</div>`;
 
@@ -623,7 +611,7 @@ ${suggested}
 <form class="row" method="get" action="/shopify/install"><input type="hidden" name="client" value="${id}">
 <label>Shop address<input name="shop" placeholder="brand.myshopify.com" required></label><div class="shrink"><button type="submit">Connect Shopify</button></div></form>
 <p class="small muted" style="margin-top:12px">Or send the client this link to approve it themselves:</p>
-<div class="linkbox"><span class="mono">${esc(`${d.baseUrl}/shopify/install?client=${c.id}&shop=`)}their-shop.myshopify.com</span><button class="small ghost" data-copy="${esc(`${d.baseUrl}/shopify/install?client=${c.id}&shop=`)}">Copy</button></div>`;
+<div class="linkbox"><span class="mono">${esc(`${d.baseUrl}/shopify/install?client=${c.id}&shop=`)}their-shop.myshopify.com</span><button type="button" class="small ghost" data-copy="${esc(`${d.baseUrl}/shopify/install?client=${c.id}&shop=`)}">Copy</button></div>`;
 
   const dataSection = `<section class="card anchor" id="data"><header><div><h2>Costs and sales</h2><p>Optional. With these, the report shows money at stake and protects their margin.</p></div></header>
 <div class="grid2"><div><h3>Shopify (read-only)</h3>${shopify}</div>
@@ -639,10 +627,10 @@ ${suggested}
 
   return page(
     `${c.name} · Undercut`,
-    `<div class="head"><div><p class="small" style="margin:0 0 6px"><a href="/">← Dashboard</a></p><h1>${esc(c.name)}</h1>
-<p class="sub">${merchant ? `<a href="${esc(merchant.url)}" target="_blank" rel="noreferrer">${esc(merchant.url.replace(/^https?:\/\/(www\.)?/, ""))}</a> · ` : ""}${competitors.length} competitor${competitors.length === 1 ? "" : "s"} · checked ${esc(ago(row.lastCheckedAt))}</p></div>
-<div class="actions"><a class="btn ghost" href="${esc(reportUrl)}" target="_blank" rel="noreferrer">Open report ↗</a><button class="ghost" data-copy="${esc(reportUrl)}">Copy report link</button></div></div>
-<nav class="tabs">${tab("#overview", "Overview")}${tab("#stores", "Stores", d.stores.length)}${tab("#pairs", "Product pairs", d.suggestedTotal)}${tab("#settings", "Pricing and alerts")}${tab("#data", "Costs and sales")}</nav>
+    `<div class="head"><div><p class="small" style="margin:0 0 6px"><a href="/">Dashboard</a></p><h1>${esc(c.name)}</h1>
+<p class="sub">${merchant ? `<a href="${esc(merchant.url)}" target="_blank" rel="noreferrer">${esc(merchant.url.replace(/^https?:\/\/(www\.)?/, ""))}</a>, watching ` : "Watching "}${competitors.length} competitor${competitors.length === 1 ? "" : "s"}, checked ${esc(ago(row.lastCheckedAt))}.</p></div>
+<div class="actions"><a class="btn ghost" href="${esc(reportUrl)}" target="_blank" rel="noreferrer">Open report</a><button type="button" class="ghost" data-copy="${esc(reportUrl)}">Copy report link</button></div></div>
+<nav class="tabs" aria-label="Sections">${tab("#overview", "Overview")}${tab("#stores", "Stores", d.stores.length)}${tab("#pairs", "Product pairs", d.suggestedTotal)}${tab("#settings", "Pricing and alerts")}${tab("#data", "Costs and sales")}</nav>
 ${overview}${storesSection}${pairsSection}<div class="grid2" style="margin-bottom:20px">${settingsSection.replace('class="card anchor"', 'class="card anchor" style="margin:0"')}${dataSection.replace('class="card anchor"', 'class="card anchor" style="margin:0"')}</div>${dangerSection}`,
     { admin: true, nav: { client: c.id }, clients: d.sidebar, refresh: checking.length ? 15 : undefined, ...flash },
   );
@@ -653,9 +641,9 @@ ${overview}${storesSection}${pairsSection}<div class="grid2" style="margin-botto
 export function waitingPage(name: string): string {
   return page(
     `${name} · Undercut`,
-    `<div style="text-align:center;margin-bottom:22px"><span class="logo" style="justify-content:center"><i>◆</i>Undercut</span></div>
-<section class="card" style="text-align:center;padding:34px"><h1>${esc(name)}</h1><p class="sub" style="margin:8px auto 18px">We're reading every product on your competitors' websites for the first time. Your report appears here when that finishes, usually within the hour.</p>
-<p>${pill("grey", "First check running", true)}</p><p class="small muted" style="margin:16px 0 0">This page refreshes by itself.</p></section>`,
+    `<div style="margin-bottom:var(--space-xl)"><span class="wordmark" style="font-size:1.6rem">${WORDMARK}</span></div>
+<section class="card" style="padding:var(--space-xl)"><h1>${esc(name)}</h1><p class="sub" style="margin:var(--space-xs) 0 var(--space-md)">We're reading every product on your competitors' websites for the first time. Your report appears here when that finishes, usually within the hour.</p>
+<p>${pill("grey", "First check running", true)}</p><p class="small muted" style="margin:var(--space-md) 0 0">This page refreshes by itself.</p></section>`,
     { refresh: 60 },
   );
 }

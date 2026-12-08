@@ -1,4 +1,5 @@
 import { describeItem } from "../brief/write.js";
+import { BASE, CONTROLS, FONT_IMPORTS, STAMP, TOKENS } from "../web/design.js";
 import type { Config } from "../config.js";
 import type { ProductPosition } from "../insights/position.js";
 import { describePattern } from "../insights/promos.js";
@@ -76,7 +77,7 @@ export function renderReport(insights: Insights, config: Config, options: { week
       const v = r.weeklyMarginImpactCents;
       // For a hold, the money is what holding saves compared with the rejected cut.
       const impact =
-        v === undefined ? "—" : r.action === "hold" ? `saves ${money(-v)}` : `${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`;
+        v === undefined ? "n/a" : r.action === "hold" ? `saves ${money(-v)}` : `${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`;
       const recommended =
         r.action === "hold"
           ? `<span class="pill neutral">Hold</span>`
@@ -85,7 +86,7 @@ export function renderReport(insights: Insights, config: Config, options: { week
         <td><a href="${esc(r.url)}">${esc(r.title)}</a><div class="sub">${esc(r.reason)}</div></td>
         <td class="num">${money(r.currentCents)}</td>
         <td class="num strong">${recommended}</td>
-        <td class="num">${r.marginPercent !== undefined ? `${r.marginPercent.toFixed(0)}%` : "—"}</td>
+        <td class="num">${r.marginPercent !== undefined ? `${r.marginPercent.toFixed(0)}%` : "n/a"}</td>
         <td class="num ${v !== undefined && (v > 0 || r.action === "hold") ? "good-t" : ""}">${impact}</td>
       </tr>`;
     })
@@ -103,14 +104,14 @@ export function renderReport(insights: Insights, config: Config, options: { week
     .slice(0, 50)
     .map((p) => {
       const r = p.cheapestRival;
-      const gap = r ? `${r.gapPercent > 0 ? "+" : ""}${r.gapPercent.toFixed(1)}%` : "—";
+      const gap = r ? `${r.gapPercent > 0 ? "+" : ""}${r.gapPercent.toFixed(1)}%` : "n/a";
       return `<tr>
         <td>${esc(p.product.title)}</td>
         <td class="num">${money(p.product.priceCents)}</td>
-        <td>${r ? `${esc(r.storeName)} <span class="num">${money(r.priceCents)}</span>` : "—"}</td>
+        <td>${r ? `${esc(r.storeName)} <span class="num">${money(r.priceCents)}</span>` : "n/a"}</td>
         <td class="num">${gap}</td>
         <td><span class="pill ${p.position === "undercut" ? "bad" : p.position === "cheapest" ? "good" : p.position === "matched" ? "neutral" : "muted"}">${POSITION_LABEL[p.position]}</span></td>
-        <td class="num">${p.revenueAtRiskCents ? money(p.revenueAtRiskCents) : "—"}</td>
+        <td class="num">${p.revenueAtRiskCents ? money(p.revenueAtRiskCents) : "n/a"}</td>
       </tr>`;
     })
     .join("");
@@ -126,8 +127,8 @@ export function renderReport(insights: Insights, config: Config, options: { week
       const pct = `${m.changePercent > 0 ? "+" : ""}${m.changePercent.toFixed(1)}%`;
       const value = m.valueCents !== undefined ? `<span class="bad-t">${money(m.valueCents)}</span><div class="sub">sales at risk / wk</div>` : `<span class="sub">No ${cur} figure</span><div class="sub">${esc(m.noValueReason ?? "")}</div>`;
       return `<tr>
-        <td>${m.url ? `<a href="${esc(m.url)}">${esc(m.title)}</a>` : esc(m.title)}<div class="sub">${esc(m.competitor)} · ${esc(m.reason)}</div></td>
-        <td class="num">${money(m.beforeCents)} → <b>${money(m.afterCents)}</b><div class="sub"><span class="pill ${m.direction === "down" ? "bad" : "good"}">${m.direction === "down" ? "▼" : "▲"} ${money(Math.abs(m.changeCents))} · ${pct}</span></div></td>
+        <td>${m.url ? `<a href="${esc(m.url)}">${esc(m.title)}</a>` : esc(m.title)}<div class="sub">${esc(m.competitor)}: ${esc(m.reason)}</div></td>
+        <td class="num">${money(m.beforeCents)} → <b>${money(m.afterCents)}</b><div class="sub"><span class="pill ${m.direction === "down" ? "bad" : "good"}">${m.direction === "down" ? "▼" : "▲"} ${money(Math.abs(m.changeCents))}, ${pct}</span></div></td>
         <td class="num value">${value}</td>
       </tr>`;
     })
@@ -155,10 +156,10 @@ export function renderReport(insights: Insights, config: Config, options: { week
   const promoRows = insights.promoTracker
     .slice(0, 30)
     .map((p: TrackedPromo) => {
-      const offer = [p.percentOff ? `${p.percentOff}% off` : "", p.code ? `code ${p.code}` : ""].filter(Boolean).join(" · ");
+      const offer = [p.percentOff ? `${p.percentOff}% off` : "", p.code ? `code ${p.code}` : ""].filter(Boolean).join(", ");
       const started = p.startedAt ? day(p.startedAt) : `<span class="sub">Before we started watching</span>`;
       const ended = p.running ? `<span class="pill bad">Running</span>` : p.endedAt ? day(p.endedAt) : `<span class="sub">Over, date not recorded</span>`;
-      const length = p.days !== undefined ? `${p.days} ${p.days === 1 ? "day" : "days"}${p.running ? " so far" : ""}` : "—";
+      const length = p.days !== undefined ? `${p.days} ${p.days === 1 ? "day" : "days"}${p.running ? " so far" : ""}` : "n/a";
       return `<tr>
         <td><b>${esc(p.storeName)}</b><div>${esc(p.text)}</div>${offer ? `<div class="sub">${esc(offer)}</div>` : ""}</td>
         <td class="num">${started}</td>
@@ -174,6 +175,7 @@ export function renderReport(insights: Insights, config: Config, options: { week
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The full weekly competitor report, from Undercut.">
 <title>${esc(insights.merchant.name)} · Undercut weekly report</title>
 <style>
 ${REPORT_CSS}</style>
@@ -182,7 +184,7 @@ ${REPORT_CSS}</style>
 <div class="wrap">
   <header>
     <div><div class="brand">Undercut</div><h1>${esc(insights.merchant.name)}: week of ${esc(week)}</h1></div>
-    <div class="meta">${options.sample ? `<span class="pill neutral">Sample data</span> ` : ""}Watching ${insights.competitors.length} competitors · Generated ${esc(generated)}</div>
+    <div class="meta">${options.sample ? `<span class="pill neutral">Sample data</span> ` : ""}<span>Watching ${insights.competitors.length} competitors</span><span>Generated ${esc(generated)}</span></div>
   </header>
 
   <div class="tiles">${tiles}</div>
@@ -289,77 +291,77 @@ function rulesSummary(config: Config): string {
 }
 
 /** Shared by every Undercut report page. */
-export const REPORT_CSS = `@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-:root {
-  --bg: #f6f6fb; --surface: #fff; --fg: #1e2233; --muted: #646a80; --line: #e6e6f0;
-  --accent: #5b63c9; --accent-bg: #ecebfb; --good: #2f7a5a; --good-bg: #e4f4ec; --bad: #a8455d; --bad-bg: #fbe7ec;
-  --neutral: #8a6413; --neutral-bg: #fcf1dc; --muted-bg: #f1f1f8;
-  --t1: #efe9fb; --t2: #e5f1fb; --t3: #e3f5ee; --t4: #fdeee6;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #14151d; --surface: #1c1e29; --fg: #e9eaf2; --muted: #9da1b6; --line: #2b2e3d;
-    --accent: #a3a9f2; --accent-bg: #2a2c47; --good: #8fd3b2; --good-bg: #1d3229; --bad: #eda2b3; --bad-bg: #3b2229;
-    --neutral: #e5cd85; --neutral-bg: #352e18; --muted-bg: #232533;
-    --t1: #2a2440; --t2: #1d2b3a; --t3: #1b3129; --t4: #36271f; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #14151d; --surface: #1c1e29; --fg: #e9eaf2; --muted: #9da1b6; --line: #2b2e3d;
-  --accent: #a3a9f2; --accent-bg: #2a2c47; --good: #8fd3b2; --good-bg: #1d3229; --bad: #eda2b3; --bad-bg: #3b2229;
-  --neutral: #e5cd85; --neutral-bg: #352e18; --muted-bg: #232533;
-  --t1: #2a2440; --t2: #1d2b3a; --t3: #1b3129; --t4: #36271f; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 24px; }
-h1 { margin: 4px 0 0; font-size: 1.8rem; letter-spacing: -0.02em; line-height: 1.2; }
-h2 { margin: 0 0 14px; font-size: 1.1rem; letter-spacing: -0.01em; }
-.meta { color: var(--muted); font-size: 0.88rem; }
-.brand { font-weight: 700; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.78rem; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.tile { background: var(--t1); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 4px; }
-.tile .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.tile .value { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tile.bad .value { color: var(--bad); } .tile.good .value { color: var(--good); }
-.tile .note { font-size: 0.85rem; color: var(--muted); }
-.tile:nth-child(2) { background: var(--t2); } .tile:nth-child(3) { background: var(--t3); } .tile:nth-child(4) { background: var(--t4); }
-section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; min-width: 0; box-shadow: 0 1px 2px rgba(30,34,51,.04), 0 6px 24px rgba(30,34,51,.05); }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--muted-bg); }
+export const REPORT_CSS = `${STAMP}
+${FONT_IMPORTS}
+${TOKENS}
+${BASE}
+${CONTROLS}
+/* ---- client report pages: a report on cotton sheets laid on the desk ---- */
+body { background-color: var(--color-desk); background-image: radial-gradient(70% 60% at 0% 0%, var(--color-cotton), transparent 70%), var(--tex-desk); background-repeat: no-repeat, repeat; }
+a { color: var(--color-ink); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: var(--space-2xl) var(--space-lg) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl); }
+.wrap > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-sm) var(--space-xl); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-ink); }
+h1 { margin: var(--space-xs) 0 0; font-size: var(--text-4xl); line-height: 1.02; max-width: 28ch; text-wrap: balance; }
+.uc-nav ~ .wrap .brand { display: none; }
+h2 { margin: 0 0 var(--space-md); font-size: var(--text-xl); }
+h3 { margin: var(--space-lg) 0 var(--space-2xs); font-size: var(--text-md); letter-spacing: -0.01em; }
+.meta { color: var(--color-muted); font-size: var(--text-sm); text-align: right; display: flex; flex-direction: column; gap: var(--space-2xs); align-items: flex-end; }
+.brand { font-weight: 600; letter-spacing: -0.03em; font-size: var(--text-md); color: var(--color-ink); }
+.brand::after { content: "."; color: var(--color-accent-2); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--color-rule-2); border-bottom: 1px solid var(--color-rule-2); }
+.tile { padding: var(--space-md) var(--space-md) var(--space-md) 0; display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+.tile + .tile { padding-left: var(--space-md); border-left: 1px solid var(--color-rule-2); }
+.tile .label { font-size: var(--text-sm); color: var(--color-muted); }
+.tile .value { font-family: var(--font-outlier); font-size: var(--text-2xl); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile.good, .tile.bad, .tile.neutral { background: none; }
+.tile.bad .value { color: var(--color-down); } .tile.good .value { color: var(--color-up); }
+.tile .note { font-size: var(--text-sm); color: var(--color-muted); }
+section { background-color: var(--color-cotton); background-image: linear-gradient(100deg, var(--color-cotton), transparent 45%), var(--tex-cotton); border-radius: var(--radius-stock); padding: var(--space-xl); min-width: 0; box-shadow: var(--edge-stock), var(--cast-stock); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-lg); }
+.bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--color-paper-2); }
 .bar span { display: block; height: 100%; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 0.85rem; color: var(--muted); align-items: center; }
-.k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
-.good { background: var(--good-bg); color: var(--good); } .bad { background: var(--bad-bg); color: var(--bad); }
-.neutral { background: var(--neutral-bg); color: var(--neutral); } .muted { background: var(--muted-bg); color: var(--muted); }
-.bar .good, .k.good { background: var(--good); } .bar .bad, .k.bad { background: var(--bad); }
-.bar .neutral, .k.neutral { background: var(--neutral); } .bar .muted, .k.muted { background: var(--muted); opacity: 0.5; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); align-items: center; }
+.k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2xs); }
+.good { background: var(--color-up-soft); color: var(--color-up); } .bad { background: var(--color-down-soft); color: var(--color-down); }
+.neutral { background: var(--color-wait-soft); color: var(--color-wait); } .muted { background: var(--color-paper-2); color: var(--color-muted); }
+.bar .good, .k.good { background: var(--color-up); } .bar .bad, .k.bad { background: var(--color-down); }
+.bar .neutral, .k.neutral { background: var(--color-wait); } .bar .muted, .k.muted { background: var(--color-rule-2); }
 .scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th { text-align: left; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+th { text-align: left; font-size: var(--text-xs); color: var(--color-muted); font-weight: 500; padding: var(--space-xs) var(--space-sm); border-bottom: 1px solid var(--color-ink); white-space: nowrap; }
+td { padding: var(--space-sm); border-bottom: 1px solid var(--color-rule); vertical-align: top; }
+th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
 tr:last-child td { border-bottom: 0; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.num { font-family: var(--font-outlier); font-size: 0.82rem; }
 td.num, th.num { text-align: right; }
-.strong { font-weight: 700; }
-.good-t { color: var(--good); font-weight: 600; }
-.bad-t { color: var(--bad); font-weight: 600; }
-h3 { margin: 18px 0 4px; font-size: 0.98rem; }
-.explain { margin: -6px 0 14px; color: var(--muted); font-size: 0.9rem; max-width: 70ch; }
+td.num .sub, td.num .pill { font-family: var(--font-body); }
+.strong { font-weight: 600; }
+.good-t { color: var(--color-up); font-weight: 500; }
+.bad-t { color: var(--color-down); font-weight: 500; }
+.explain { margin: calc(var(--space-xs) * -1) 0 var(--space-lg); color: var(--color-muted); font-size: var(--text-sm); max-width: 70ch; }
 td.value { min-width: 150px; white-space: normal; }
 td.value .sub { max-width: 220px; margin-left: auto; }
-.sub { color: var(--muted); font-size: 0.85rem; margin: 2px 0 0; }
-.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
-ul.changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-ul.changes li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; }
+.sub { color: var(--color-muted); font-size: var(--text-sm); margin: var(--space-3xs) 0 0; }
+.pill { display: inline-block; padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; border: 0; }
+ul.changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+ul.changes li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-md); align-items: start; padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
+ul.changes li:last-child { border-bottom: 0; }
 ul.changes p { margin: 0; }
-.chip { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 6px; border-radius: 6px; text-align: center; }
-ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-a { color: var(--accent); }
-.empty { color: var(--muted); margin: 0; }
-footer { color: var(--muted); font-size: 0.82rem; }
+.chip { font-size: var(--text-xs); font-weight: 500; padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-input); text-align: center; }
+ul.plain { margin: 0; padding-left: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
+.empty { color: var(--color-muted); margin: 0; }
+.wrap > footer { color: var(--color-muted); font-size: var(--text-sm); max-width: 80ch; }
 table.wide td:first-child { min-width: 240px; }
-@media (max-width: 520px) { ul.changes li { grid-template-columns: 1fr; gap: 4px; } .chip { justify-self: start; } }
+@media (max-width: 60rem) {
+  .wrap { padding: var(--space-xl) var(--space-md) var(--space-2xl); gap: var(--space-lg); }
+  .wrap > header { grid-template-columns: minmax(0, 1fr); }
+  .meta { text-align: left; align-items: flex-start; }
+  h1 { font-size: var(--text-3xl); }
+  section { padding: var(--space-lg) var(--space-md); }
+  .tile + .tile { border-left: 0; padding-left: 0; }
+  .tile { border-bottom: 1px solid var(--color-rule); }
+}
+@media (max-width: 520px) { ul.changes li { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); } .chip { justify-self: start; } }
+@media print { body { background: var(--color-cotton); } section { box-shadow: none; border: 1px solid var(--color-rule); break-inside: avoid; } }
 `;
