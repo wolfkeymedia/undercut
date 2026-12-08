@@ -11,7 +11,7 @@ const PRIORITY: Record<Finding["priority"], { label: string; tone: string }> = {
   medium: { label: "Worth fixing", tone: "neutral" },
   low: { label: "Nice to fix", tone: "muted" },
 };
-const STATUS = { good: { tone: "good", mark: "✓" }, warn: { tone: "neutral", mark: "!" }, bad: { tone: "bad", mark: "!" }, off: { tone: "muted", mark: "–" } } as const;
+const STATUS = { good: { tone: "good", mark: "✓" }, warn: { tone: "neutral", mark: "!" }, bad: { tone: "bad", mark: "!" }, off: { tone: "muted", mark: "" } } as const;
 
 export interface HealthPageOptions {
   clientName: string;
@@ -49,7 +49,7 @@ export function renderHealth(options: HealthPageOptions): string {
     title,
     `<header>
       <div><div class="brand">Undercut</div><h1>Site health: ${esc(new URL(data.site).host)}</h1></div>
-      <div class="meta">Checked ${esc(date(checked))} · ${data.pages.length} pages read${options.running ? " · A fresh check is running" : ""}</div>
+      <div class="meta"><span>Checked ${esc(date(checked))}</span><span>${data.pages.length} pages read</span>${options.running ? "<span>A fresh check is running</span>" : ""}</div>
     </header>
 
     <div class="health-top">
@@ -111,7 +111,7 @@ function speedSection(data: SiteHealthData): string {
   if (!data.speed.connected)
     return `<section id="speed"><h2>Speed and mobile</h2><p class="empty"><span class="pill muted">Not connected</span> Speed checks use Google PageSpeed Insights, which isn't connected yet. The other checks above still ran.</p></section>`;
   if (!data.speed.results.length) return `<section id="speed"><h2>Speed and mobile</h2><p class="empty">Google couldn't test your pages this time. We'll try again on the next check.</p></section>`;
-  const v = (n: number | undefined, f: (n: number) => string) => (n === undefined ? "–" : f(n));
+  const v = (n: number | undefined, f: (n: number) => string) => (n === undefined ? "n/a" : f(n));
   const rows = data.speed.results
     .map((r) => {
       const name = new URL(r.url).pathname === "/" ? "Home page" : "Top product page";
@@ -130,6 +130,7 @@ function page(title: string, body: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Site health: broken pages, tracking tags, speed and SEO, from Undercut.">
 <title>${esc(title)}</title>
 <style>
 ${REPORT_CSS}${SUMMARY_CSS}${HEALTH_CSS}</style>
@@ -153,22 +154,23 @@ export function healthTeaser(data: SiteHealthData | undefined, href: string, now
 }
 
 export const HEALTH_CSS = `
-.health-top { display: grid; grid-template-columns: minmax(180px, 220px) 1fr; gap: 14px; }
-@media (max-width: 640px) { .health-top { grid-template-columns: 1fr; } }
-.score-tile { border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); background: var(--t1); }
-.score-tile .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.score-tile .value { font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.score-tile.good .value { color: var(--good); } .score-tile.bad .value { color: var(--bad); } .score-tile.neutral .value { color: var(--neutral); }
-.score-tile .note { font-size: 0.85rem; color: var(--muted); }
-.score-tile.good, .score-tile.bad, .score-tile.neutral { background: var(--t1); }
-.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.area { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: start; }
-.area .name { font-weight: 600; }
-.area .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
-.move .tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.move .area-tag { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
-.move .impact div { font-size: 0.9rem; }
-.move details { font-size: 0.85rem; color: var(--muted); }
-.move details summary { cursor: pointer; color: var(--accent); font-weight: 500; }
-.move details ul { margin: 6px 0 0; padding-left: 18px; word-break: break-word; }
+.health-top { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: var(--space-xl); align-items: start; padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-rule-2); }
+@media (max-width: 640px) { .health-top { grid-template-columns: minmax(0, 1fr); } }
+.score-tile { display: flex; flex-direction: column; gap: var(--space-2xs); background: none; }
+.score-tile .label { font-size: var(--text-sm); color: var(--color-muted); }
+.score-tile .value { font-family: var(--font-outlier); font-size: var(--text-5xl); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; line-height: 0.9; }
+.score-tile .value::after { content: "/100"; font-size: var(--text-lg); letter-spacing: -0.02em; color: var(--color-muted); margin-left: var(--space-2xs); }
+.score-tile.good .value { color: var(--color-up); } .score-tile.bad .value { color: var(--color-down); } .score-tile.neutral .value { color: var(--color-wait); }
+.score-tile .note { font-size: var(--text-sm); color: var(--color-ink-2); }
+.score-tile.good, .score-tile.bad, .score-tile.neutral { background: none; }
+.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 var(--space-lg); }
+.area { padding: var(--space-sm) 0; border-top: 1px solid var(--color-rule-2); display: flex; gap: var(--space-sm); align-items: start; }
+.area .name { font-weight: 500; }
+.area .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-outlier); font-size: var(--text-xs); }
+.move .tags { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
+.move .area-tag { font-size: var(--text-xs); color: var(--color-muted); font-weight: 500; }
+.move .impact div { font-size: var(--text-sm); }
+.move details { font-size: var(--text-sm); color: var(--color-muted); }
+.move details summary { cursor: pointer; color: var(--color-ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-rule-2); }
+.move details ul { margin: var(--space-2xs) 0 0; padding-left: var(--space-md); word-break: break-word; }
 `;

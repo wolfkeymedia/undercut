@@ -22,6 +22,7 @@ import { cookie, html, HttpError, json, redirect, send, text, toRequest, type Re
 import { randomToken, safeEqual, Secrets } from "./secrets.js";
 import { clientPage, dashboardPage, helpPage, loginPage, newClientPage, notFoundPage, setupPage, sidebarClients, waitingPage, type ClientRow, type WizardValues } from "./views.js";
 import { reportNav } from "./report-nav.js";
+import { samplePage, welcomePage } from "./welcome.js";
 
 /**
  * The hosted app: admin pages to set up clients, a private report link per client,
@@ -111,6 +112,11 @@ async function route(req: Request, rawEnv: AppEnv, overrides: Overrides): Promis
   const env = { ...rawEnv, DATABASE_URL: rawEnv.DATABASE_URL || rawEnv.POSTGRES_URL };
   if (req.path === "/healthz") return json({ ok: true });
   if (req.path === "/robots.txt") return text("User-agent: *\nDisallow: /\n");
+
+  // Public pages: an introduction and the sample report. No database needed.
+  if (req.path === "/welcome") return html(await welcomePage());
+  if (req.path === "/sample") return html(await samplePage("summary"));
+  if (req.path === "/sample/details") return html(await samplePage("details"));
 
   const missing = (["DATABASE_URL", "UNDERCUT_SECRET", "ADMIN_PASSWORD", "CRON_SECRET"] as const).filter((k) => !env[k]);
   if (missing.length > 0) return html(setupPage([...missing]), 503);

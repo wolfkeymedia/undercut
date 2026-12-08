@@ -21,7 +21,7 @@ const MOVE_LABEL: Partial<Record<ChangeEvent["kind"], string>> = {
 export function renderMarketReport(market: Market, options: { title?: string; since: Date; generatedAt?: Date }): string {
   const currencyOf = new Map(market.summaries.map((s) => [s.store.id, s.currency]));
   const nameOf = new Map(market.summaries.map((s) => [s.store.id, s.store.name]));
-  const money = (storeId: string, c: number | undefined) => (c === undefined ? "—" : formatCents(c, currencyOf.get(storeId) ?? "EUR"));
+  const money = (storeId: string, c: number | undefined) => (c === undefined ? "n/a" : formatCents(c, currencyOf.get(storeId) ?? "EUR"));
   const generated = (options.generatedAt ?? new Date()).toLocaleString("en-IE", { dateStyle: "medium", timeStyle: "short" });
   const days = Math.max(1, Math.round(((options.generatedAt ?? new Date()).getTime() - options.since.getTime()) / 86_400_000));
   const window = `in the last ${days} ${days === 1 ? "day" : "days"}`;
@@ -64,7 +64,7 @@ export function renderMarketReport(market: Market, options: { title?: string; si
       const cells = storeIds
         .map((id) => {
           const cell = row.byStore.get(id);
-          if (!cell) return `<td class="num muted-t">—</td>`;
+          if (!cell) return `<td class="num muted-t">n/a</td>`;
           const cheapest = medians.length > 1 && cell.medianCents === low;
           return `<td class="num${cheapest ? " good-t" : ""}">${money(id, cell.medianCents)}<div class="sub">${cell.count} ${cell.count === 1 ? "product" : "products"}</div></td>`;
         })
@@ -110,7 +110,7 @@ export function renderMarketReport(market: Market, options: { title?: string; si
           .map(
             (r) =>
               `<div><b>${esc(r.store.name)}</b>: ${r.count} ${r.count === 1 ? "product" : "products"}, median ${money(r.store.id, r.medianCents)}${
-                r.examples.length ? `<div class="sub">${r.examples.map((p) => `${esc(p.title)} ${money(r.store.id, p.priceCents)}`).join(" · ")}</div>` : ""
+                r.examples.length ? `<div class="sub">${r.examples.map((p) => `${esc(p.title)} ${money(r.store.id, p.priceCents)}`).join("; ")}</div>` : ""
               }</div>`,
           )
           .join("")}</td></tr>`,
@@ -143,13 +143,14 @@ export function renderMarketReport(market: Market, options: { title?: string; si
       return parts.length ? `${s.store.name}: ${parts.join(", ")}` : "";
     })
     .filter(Boolean)
-    .join(" · ");
+    .join("; ");
 
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Competitor prices, offers and promotions across the brands you watch, from Undercut.">
 <title>${esc(title)} · Undercut</title>
 <style>
 ${REPORT_CSS}
@@ -161,7 +162,7 @@ table.cats td:first-child { min-width: 150px; }
 <div class="wrap">
   <header>
     <div><div class="brand">Undercut</div><h1>${esc(title)}</h1></div>
-    <div class="meta">Watching ${market.summaries.map((s) => esc(s.store.name)).join(", ")} · Generated ${esc(generated)}</div>
+    <div class="meta"><span>Watching ${market.summaries.map((s) => esc(s.store.name)).join(", ")}</span><span>Generated ${esc(generated)}</span></div>
   </header>
 
   <div class="tiles">${tiles}</div>
